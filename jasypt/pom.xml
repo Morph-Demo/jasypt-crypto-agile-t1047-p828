@@ -245,7 +245,7 @@
               <goal>check</goal>
             </goals>
             <configuration>
-              <!-- TODO(Milestone 2): remove — temporary exclusion.                -->
+              <!-- TODO(Milestone 2): remove - temporary exclusion.                -->
               <!-- Legacy JCA call sites until they move behind org.jasypt.crypto; -->
               <!-- see ../build/forbidden-apis/README.md. Milestone 2 must delete  -->
               <!-- this whole <excludes> block.                                    -->

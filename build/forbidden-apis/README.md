@@ -82,7 +82,7 @@ Rules for later modules (Milestones 2, 5, 6, 7, 8):
 
 Until Milestone 2 moves the legacy call sites behind the central provider, the
 `check` execution in `jasypt/pom.xml` excludes exactly these five classes
-(marked `TODO(Milestone 2): remove — temporary exclusion` in the POM):
+(marked `TODO(Milestone 2): remove - temporary exclusion` in the POM):
 
 | Excluded class | Banned calls it still makes |
 |----------------|-----------------------------|
