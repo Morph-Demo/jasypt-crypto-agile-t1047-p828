@@ -88,6 +88,25 @@ def run_cli(main_class, *args, extra_classpath=None, timeout=120):
                      proc.stdout.decode("utf-8"), proc.stderr.decode("utf-8"), dur)
 
 
+UNICODE_TEXT = u"Señor ñandú 中文 ✓"
+
+
+def run_cli_ok(evidence, main_class, *args, **kw):
+    """Run a CLI, record evidence, assert exit code 0 and empty stderr."""
+    r = run_cli(main_class, *args, **kw)
+    evidence(r)
+    assert r.returncode == 0, r.stderr
+    assert r.stderr == "", r.stderr
+    return r
+
+
+def list_algorithms(stdout, header):
+    """Parse the '<header> [A, B, ...]' line printed by AlgorithmRegistryCLI."""
+    lines = [l for l in stdout.splitlines() if l.startswith(header)]
+    assert len(lines) == 1, lines
+    return re.search(r"\[(.*)\]", lines[0]).group(1).split(", ")
+
+
 # ---------------------------------------------------------------------------
 # java.util.Properties reader for the committed golden vector files
 # ---------------------------------------------------------------------------

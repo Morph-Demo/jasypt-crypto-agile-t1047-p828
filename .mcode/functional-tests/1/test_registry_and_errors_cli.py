@@ -10,19 +10,15 @@ import re
 import subprocess
 
 from conftest import (DECRYPT, DIGEST, ENCRYPT, REGISTRY, REPO_ROOT,
-                      CliResult, load_properties, run_cli)
+                      CliResult, list_algorithms, load_properties, run_cli,
+                      run_cli_ok)
 
 
 class TestAlgorithmRegistry:
     def test_registry_lists_digest_and_pbe_algorithms(self, evidence):
-        r = run_cli(REGISTRY)
-        evidence(r)
-        assert r.returncode == 0 and r.stderr == ""
-        digest_line = [l for l in r.stdout.splitlines() if l.startswith("DIGEST ALGORITHMS:")]
-        pbe_line = [l for l in r.stdout.splitlines() if l.startswith("PBE ALGORITHMS:")]
-        assert len(digest_line) == 1 and len(pbe_line) == 1
-        digests = re.search(r"\[(.*)\]", digest_line[0]).group(1).split(", ")
-        pbes = re.search(r"\[(.*)\]", pbe_line[0]).group(1).split(", ")
+        r = run_cli_ok(evidence, REGISTRY)
+        digests = list_algorithms(r.stdout, "DIGEST ALGORITHMS:")
+        pbes = list_algorithms(r.stdout, "PBE ALGORITHMS:")
         for d in ("MD5", "SHA-1", "SHA-256", "SHA-512"):
             assert d in digests, d
         for p in ("PBEWITHMD5ANDDES", "PBEWITHMD5ANDTRIPLEDES", "PBEWITHHMACSHA512ANDAES_256"):
@@ -30,10 +26,8 @@ class TestAlgorithmRegistry:
         assert digests == sorted(digests) and pbes == sorted(pbes)
 
     def test_registry_listed_pbe_algorithms_usable(self, evidence):
-        r = run_cli(REGISTRY)
-        evidence(r)
-        pbe_line = [l for l in r.stdout.splitlines() if l.startswith("PBE ALGORITHMS:")][0]
-        pbes = re.search(r"\[(.*)\]", pbe_line).group(1).split(", ")
+        r = run_cli_ok(evidence, REGISTRY)
+        pbes = list_algorithms(r.stdout, "PBE ALGORITHMS:")
         failures = []
         for algo in pbes:
             args = ["password=secret", "algorithm=" + algo, "verbose=false"]
