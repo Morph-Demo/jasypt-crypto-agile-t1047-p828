@@ -1,0 +1,138 @@
+# CI for jasypt-crypto-agile.
+#
+# Jobs
+#   build       Build contract: `mvn -B -Dgpg.skip verify` from the repository
+#               root on Eclipse Temurin JDK 11, followed by the CLI smoke test
+#               (scripts/smoke-cli.sh) against the built core jar.
+#   core-tests  Runs the core module's (jasypt/) surefire tests on JDK 8, 17
+#               and 21.
+#
+# Why the core-test matrix compiles on JDK 11 and runs tests on another JVM
+#   The core module is compiled with `-source 1.6 -target 1.6`. javac 12+ no
+#   longer accepts source/target 6, so the module cannot be compiled on JDK 17
+#   or 21. Instead every matrix entry installs two JDKs: the matrix JDK and
+#   Temurin 11. Maven itself (and therefore javac) runs on JDK 11, and only the
+#   forked test JVM is switched to the matrix JDK through surefire's `jvm`
+#   parameter (user property `jvm`, i.e. `-Djvm=<jdk>/bin/java`).
+#   The `jvm` parameter is honoured when surefire forks a test JVM, which is
+#   the default (forkCount=1); it is ignored with forkCount=0.
+#   Maven 3.9.x binds maven-surefire-plugin 3.x by default for jar packaging
+#   (3.5.4 in Maven 3.9.16). The surefire 3.x booter that runs inside the
+#   forked JVM needs Java 8 or newer, so JDK 8, 17 and 21 are all supported.
+#   Classes compiled for target 1.6 run unchanged on those JVMs.
+#
+# Milestone 8 extends the core-tests matrix to all modules of the reactor.
+
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: verify (Temurin 11) + CLI smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 11
+          cache: maven
+
+      - name: Maven verify
+        run: mvn -B -Dgpg.skip verify
+
+      - name: CLI smoke test
+        run: bash scripts/smoke-cli.sh
+
+      - name: Upload surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-verify-jdk11
+          path: '**/target/surefire-reports/'
+          if-no-files-found: warn
+
+  core-tests:
+    name: core tests on JDK ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [8, 17, 21]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      # Installed first so that the following step's JDK 11 becomes JAVA_HOME.
+      # setup-java also exports JAVA_HOME_<major>_<ARCH> (e.g. JAVA_HOME_17_X64);
+      # we use the step output `path` instead, which does not depend on the
+      # runner architecture.
+      - name: Set up test JDK ${{ matrix.java }}
+        id: test-jdk
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      # Build JDK: Maven and javac (-source/-target 1.6) run on Temurin 11.
+      - name: Set up build JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 11
+          cache: maven
+
+      - name: Show JDKs
+        env:
+          TEST_JDK: ${{ steps.test-jdk.outputs.path }}
+        run: |
+          echo "Build JDK (JAVA_HOME): ${JAVA_HOME}"
+          "${JAVA_HOME}/bin/java" -version
+          echo "Test JDK: ${TEST_JDK}"
+          "${TEST_JDK}/bin/java" -version
+
+      # Compile on JDK 11, fork the surefire test JVM on the matrix JDK.
+      - name: Core module tests on JDK ${{ matrix.java }}
+        env:
+          TEST_JDK: ${{ steps.test-jdk.outputs.path }}
+        run: mvn -B -Dgpg.skip -pl jasypt test "-Djvm=${TEST_JDK}/bin/java"
+
+      # Guard against the `jvm` parameter being silently ignored: surefire
+      # records the forked JVM's system properties in its XML reports.
+      - name: Check tests ran on JDK ${{ matrix.java }}
+        env:
+          EXPECTED: ${{ matrix.java == 8 && '1.8' || matrix.java }}
+        run: |
+          shopt -s nullglob
+          reports=(jasypt/target/surefire-reports/TEST-*.xml)
+          if [ ${#reports[@]} -eq 0 ]; then
+            echo "::error::no surefire XML reports found"
+            exit 1
+          fi
+          found=$(grep -ho 'name="java.specification.version" value="[^"]*"' "${reports[@]}" | sed 's/.*value="//; s/"$//' | sort -u)
+          if [ -z "${found}" ]; then
+            echo "::warning::java.specification.version not recorded in surefire reports; cannot verify the test JVM"
+            exit 0
+          fi
+          echo "Test JVM java.specification.version: ${found}"
+          if [ "${found}" != "${EXPECTED}" ]; then
+            echo "::error::tests ran on Java ${found}, expected ${EXPECTED}"
+            exit 1
+          fi
+
+      - name: Upload surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-core-jdk${{ matrix.java }}
+          path: jasypt/target/surefire-reports/
+          if-no-files-found: warn

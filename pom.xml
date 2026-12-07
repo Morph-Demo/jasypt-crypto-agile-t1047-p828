@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- ======================================================================= -->
+<!--                                                                         -->
+<!--   Copyright (c) 2007-2010, The JASYPT team (http://www.jasypt.org)      -->
+<!--                                                                         -->
+<!--   Licensed under the Apache License, Version 2.0 (the "License");       -->
+<!--   you may not use this file except in compliance with the License.      -->
+<!--   You may obtain a copy of the License at                               -->
+<!--                                                                         -->
+<!--       http://www.apache.org/licenses/LICENSE-2.0                        -->
+<!--                                                                         -->
+<!--   Unless required by applicable law or agreed to in writing, software   -->
+<!--   distributed under the License is distributed on an "AS IS" BASIS,     -->
+<!--   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or       -->
+<!--   implied. See the License for the specific language governing          -->
+<!--   permissions and limitations under the License.                        -->
+<!--                                                                         -->
+<!-- ======================================================================= -->
+
+<!--
+  Reactor entry point for jasypt-crypto-agile.
+
+  This POM only aggregates the existing, standalone module POMs. The modules
+  are NOT children of this POM (they keep their own coordinates, parents and
+  compiler settings), and this POM itself is never installed or deployed.
+
+  Build contract (Eclipse Temurin JDK 11, Maven 3.9.x):
+
+      mvn -B -Dgpg.skip verify
+
+  Later milestones append the remaining modules in dependency order:
+  core, then hibernate/wicket/spring/security integrations, then jasypt-dist,
+  then the spring testapps.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.jasypt</groupId>
+  <artifactId>jasypt-crypto-agile-aggregator</artifactId>
+  <packaging>pom</packaging>
+  <version>1.9.4-SNAPSHOT</version>
+  <name>JASYPT: Crypto-Agile Aggregator</name>
+  <description>Non-deployed reactor aggregator over the standalone jasypt module POMs.</description>
+  <url>http://www.jasypt.org</url>
+
+  <licenses>
+    <license>
+      <name>The Apache Software License, Version 2.0</name>
+      <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <modules>
+    <module>jasypt</module>
+  </modules>
+
+  <build>
+    <plugins>
+      <!-- The aggregator itself is a build-only artifact: never install or deploy it -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>2.5.2</version>
+        <inherited>false</inherited>
+        <configuration>
+          <skip>true</skip>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-deploy-plugin</artifactId>
+        <version>2.8.2</version>
+        <inherited>false</inherited>
+        <configuration>
+          <skip>true</skip>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
