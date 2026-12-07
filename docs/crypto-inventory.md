@@ -36,7 +36,7 @@ against the reference repository.
 
 ## Summary
 
-268 entries; 139 of them are in the carried-over core module.
+269 entries; 140 of them are in the carried-over core module.
 
 | Flag | Entries |
 |---|---|
@@ -45,8 +45,8 @@ against the reference repository.
 | LEGACY | 25 |
 | ACCEPTABLE | 14 |
 | OK | 1 |
-| n/a | 131 |
-| **Total** | **268** |
+| n/a | 132 |
+| **Total** | **269** |
 
 | Category | Entries |
 |---|---|
@@ -54,7 +54,7 @@ against the reference repository.
 | util-default | 20 |
 | indirect | 65 |
 | integration | 81 |
-| secret | 44 |
+| secret | 45 |
 | test | 33 |
 
 **No asymmetric cryptography.** A grep of the whole reference repository (`*.java`, `*.xml`,
@@ -163,7 +163,7 @@ case-insensitive (JCA algorithm names are case-insensitive).
 
 | Module | Carried over | Entries |
 |---|---|---|
-| jasypt | yes | 139 |
+| jasypt | yes | 140 |
 | jasypt-acegisecurity | no | 4 |
 | jasypt-hibernate3 | no | 21 |
 | jasypt-hibernate4 | no | 11 |
@@ -444,6 +444,7 @@ fixtures are the compatibility proof.
 | SE-042 | `jasypt-hibernate3/src/test/java/org/jasypt/hibernate3/test/TestHibernateTypes.java` | 102-103, 106-107 | jasypt-hibernate3 | no (module not yet carried over) | hard-coded test password / encrypted value | password jasypt-hibernate3-test, PBEWithMD5AndDES | n/a | n/a | yes | n/a | Integration-module test fixture; documented, not changed. |
 | SE-043 | `jasypt-hibernate4/src/test/java/org/jasypt/hibernate4/test/TestHibernateTypes.java` | 112-113, 116-117 | jasypt-hibernate4 | no (module not yet carried over) | hard-coded test password / encrypted value | password jasypt-hibernate3-test, PBEWithMD5AndDES | n/a | n/a | yes | n/a | Integration-module test fixture; documented, not changed. |
 | SE-044 | `jasypt-hibernate5/src/test/java/org/jasypt/hibernate5/test/TestHibernateTypes.java` | 118-119, 122-123, 126-127, 130-131 | jasypt-hibernate5 | no (module not yet carried over) | hard-coded test password / encrypted value | password jasypt-hibernate5-test, PBEWithMD5AndDES | n/a | n/a | yes | n/a | Integration-module test fixture; documented, not changed. |
+| SE-045 | `scripts/smoke-cli.sh` | 78, 85, 93 | jasypt | yes | hard-coded smoke-test password | password secret, PBEWithMD5AndDES (CLI default) | JCA default (highest-priority provider) | engine defaults (1000 iterations, 8-byte random salt) | yes | n/a | Root-level smoke script that round-trips JasyptPBEStringEncryptionCLI / JasyptPBEStringDecryptionCLI from the core jar (attributed to the jasypt module). Throwaway password, documented, not changed. |
 
 ## Algorithm usage in tests
 
@@ -507,7 +508,7 @@ changes (renamed/removed fields or changed types); adding entries or algorithms 
 |---|---|---|
 | `id` | string | Stable unique id `<PREFIX>-<NNN>`; prefix by category: `CE` core-engine, `UD` util-default, `IN` indirect, `IG` integration, `SE` secret, `TS` test. Never reused or renumbered. |
 | `category` | string | `core-engine`, `util-default`, `indirect`, `integration`, `secret`, `test`. |
-| `module` | string | Module directory name (first path segment of `file`); must appear in `modules`. |
+| `module` | string | Module directory name (first path segment of `file`); must appear in `modules`. Root-level helper scripts (e.g. `scripts/smoke-cli.sh`) are attributed to the module whose artifact they exercise. |
 | `carriedOver` | boolean | `true` if the module exists in this repository. `false` = "module not yet carried over": `file` then resolves against the reference repository root (identical relative layout). |
 | `file` | string | Path relative to the `jasypt-crypto-agile` repository root. |
 | `lines` | array of integers | 1-based line numbers of the call site(s) in `file`, ascending. For long fixture blocks the first and last line of the block are listed and the range is given in `sizes`. |

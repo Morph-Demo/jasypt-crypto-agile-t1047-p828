@@ -4853,6 +4853,26 @@
       "notes": "Integration-module test fixture; documented, not changed."
     },
     {
+      "id": "SE-045",
+      "category": "secret",
+      "module": "jasypt",
+      "carriedOver": true,
+      "file": "scripts/smoke-cli.sh",
+      "lines": [
+        78,
+        85,
+        93
+      ],
+      "operation": "hard-coded smoke-test password",
+      "algorithm": "password secret, PBEWithMD5AndDES (CLI default)",
+      "provider": "JCA default (highest-priority provider)",
+      "sizes": "engine defaults (1000 iterations, 8-byte random salt)",
+      "secret": true,
+      "flag": "n/a",
+      "specRef": null,
+      "notes": "Root-level smoke script that round-trips JasyptPBEStringEncryptionCLI / JasyptPBEStringDecryptionCLI from the core jar (attributed to the jasypt module). Throwaway password, documented, not changed."
+    },
+    {
       "id": "TS-001",
       "category": "test",
       "module": "jasypt",
