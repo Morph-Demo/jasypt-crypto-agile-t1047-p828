@@ -323,5 +323,46 @@
     
   </dependencies>
 
+
+  <profiles>
+
+    <!-- Golden vector generation (Milestone 1). Writes one .properties file  -->
+    <!-- per family plus metadata.properties into target/golden-generated.  -->
+    <!-- Never writes into src/test/resources/golden: copying curated output -->
+    <!-- there is a separate, one-time manual step.                          -->
+    <!-- Usage:                                                              -->
+    <!--   mvn -B -Dgpg.skip -f jasypt/pom.xml -Pgolden-generate process-test-classes -->
+    <!--   (or from the root aggregator: -pl jasypt -Pgolden-generate)      -->
+    <profile>
+      <id>golden-generate</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>3.8.0</version>
+            <executions>
+              <execution>
+                <id>golden-generate</id>
+                <phase>process-test-classes</phase>
+                <goals>
+                  <goal>java</goal>
+                </goals>
+                <configuration>
+                  <mainClass>org.jasypt.golden.GoldenVectorGenerator</mainClass>
+                  <classpathScope>test</classpathScope>
+                  <arguments>
+                    <argument>${project.build.directory}/golden-generated</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+  </profiles>
+
   
 </project>
