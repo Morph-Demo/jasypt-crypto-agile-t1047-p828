@@ -36,17 +36,17 @@ against the reference repository.
 
 ## Summary
 
-269 entries; 140 of them are in the carried-over core module.
+278 entries; 149 of them are in the carried-over core module.
 
 | Flag | Entries |
 |---|---|
-| BROKEN | 31 |
+| BROKEN | 32 |
 | WEAK | 66 |
 | LEGACY | 25 |
 | ACCEPTABLE | 14 |
 | OK | 1 |
-| n/a | 132 |
-| **Total** | **269** |
+| n/a | 140 |
+| **Total** | **278** |
 
 | Category | Entries |
 |---|---|
@@ -54,8 +54,8 @@ against the reference repository.
 | util-default | 20 |
 | indirect | 65 |
 | integration | 81 |
-| secret | 45 |
-| test | 33 |
+| secret | 53 |
+| test | 34 |
 
 **No asymmetric cryptography.** A grep of the whole reference repository (`*.java`, `*.xml`,
 `*.properties`) finds no `java.security.Signature`, `javax.crypto.Mac`, `KeyGenerator`,
@@ -93,6 +93,10 @@ in test code: `MessageDigesterTest` (`MessageDigest.getInstance`) and seven test
   ("Jasypt Salt Testing"), testapp `some.properties` ENC values.
 - Bouncy Castle and other algorithm-coverage tests (PBEWithSHA1AndDESede, PBEWithSHA1AndRC2_40,
   PBEWITHSHA256AND128BITAES-CBC-BC, WHIRLPOOL) are listed as `test` rows.
+- Milestone 1's own golden compatibility vectors (`jasypt/src/test/java/org/jasypt/golden/`,
+  `jasypt/src/test/resources/golden/*.properties`) hard-code passwords, fixed salts/IVs and expected outputs
+  (SE-046..SE-053) and exercise further PBE/digest algorithms (TS-034, e.g. RC4, MD2, RIPEMD160, TIGER), which
+  are classified in `algorithmClassification`.
 
 ### Line corrections vs the spec
 
@@ -147,6 +151,27 @@ case-insensitive (JCA algorithm names are case-insensitive).
 | `SHA-256` | ACCEPTABLE | Sound hash; ACCEPTABLE as used here (iterated salted SHA-256 for passwords, not a memory-hard KDF). |
 | `WHIRLPOOL` | ACCEPTABLE | Bouncy Castle digest used only in tests. |
 | `SHA1PRNG` | LEGACY | Legacy SecureRandom requested by name in RandomSaltGenerator / RandomIvGenerator. |
+| `PBEWithSHA1AndRC2_128` | WEAK | PKCS#12 PBE, SHA-1 KDF, 128-bit RC2 (64-bit block, obsolete cipher). Golden vectors only. |
+| `PBEWithSHA1AndRC4_40` | BROKEN | PKCS#12 PBE, 40-bit RC4. Golden vectors only. |
+| `PBEWithSHA1AndRC4_128` | BROKEN | PKCS#12 PBE, RC4 stream cipher (keystream biases; prohibited by RFC 7465). Golden vectors only. |
+| `PBEWithHMACSHA1AndAES_128` | ACCEPTABLE | PBES2: PBKDF2-HMAC-SHA1 + AES-128-CBC. Golden vectors only. |
+| `PBEWithHMACSHA256AndAES_128` | ACCEPTABLE | PBES2: PBKDF2-HMAC-SHA256 + AES-128-CBC. Golden vectors only. |
+| `PBEWithHMACSHA384AndAES_256` | ACCEPTABLE | PBES2: PBKDF2-HMAC-SHA384 + AES-256-CBC. Golden vectors only. |
+| `PBEWITHSHA1ANDDES` | WEAK | Bouncy Castle PBES1, SHA-1 KDF, single DES (56-bit key). Golden vectors only. |
+| `PBEWITHSHAAND40BITRC2-CBC` | BROKEN | Bouncy Castle PKCS#12 PBE, 40-bit RC2. Golden vectors only. |
+| `PBEWITHSHAAND2-KEYTRIPLEDES-CBC` | WEAK | Bouncy Castle PKCS#12 PBE, two-key 3DES (about 80-bit security, disallowed by NIST). Golden vectors only. |
+| `PBEWITHSHAAND3-KEYTRIPLEDES-CBC` | LEGACY | Bouncy Castle PKCS#12 PBE, three-key 3DES. Golden vectors only. |
+| `PBEWITHSHAANDTWOFISH-CBC` | LEGACY | Bouncy Castle PKCS#12 PBE, SHA-1 KDF, Twofish-CBC (non-standard). Golden vectors only. |
+| `PBEWITHSHAAND128BITAES-CBC-BC` | LEGACY | Bouncy Castle PKCS#12-style PBE, SHA-1 KDF, AES-128-CBC. Golden vectors only. |
+| `PBEWITHSHA256AND192BITAES-CBC-BC` | ACCEPTABLE | Bouncy Castle PKCS#12-style PBE, SHA-256 KDF, AES-192-CBC. Golden vectors only. |
+| `PBEWITHSHA256AND256BITAES-CBC-BC` | ACCEPTABLE | Bouncy Castle PKCS#12-style PBE, SHA-256 KDF, AES-256-CBC. Golden vectors only. |
+| `PBEWITHMD5AND128BITAES-CBC-OPENSSL` | WEAK | Bouncy Castle OpenSSL-compatible PBE (MD5-based EVP_BytesToKey KDF) + AES-128-CBC. Golden vectors only. |
+| `MD2` | BROKEN | Obsolete hash with known preimage/collision weaknesses. Golden vectors only. |
+| `SHA-224` | ACCEPTABLE | SHA-2 family hash. Golden vectors only. |
+| `SHA-384` | ACCEPTABLE | SHA-2 family hash. Golden vectors only. |
+| `SHA-512` | ACCEPTABLE | SHA-2 family hash. Digester/password tests and golden vectors. |
+| `RIPEMD160` | LEGACY | Bouncy Castle digest (160-bit, not broken but outdated). Golden vectors only. |
+| `TIGER` | LEGACY | Bouncy Castle digest (non-standard, outdated). Golden vectors only. |
 
 ## Categories
 
@@ -163,7 +188,7 @@ case-insensitive (JCA algorithm names are case-insensitive).
 
 | Module | Carried over | Entries |
 |---|---|---|
-| jasypt | yes | 140 |
+| jasypt | yes | 149 |
 | jasypt-acegisecurity | no | 4 |
 | jasypt-hibernate3 | no | 21 |
 | jasypt-hibernate4 | no | 11 |
@@ -445,6 +470,14 @@ fixtures are the compatibility proof.
 | SE-043 | `jasypt-hibernate4/src/test/java/org/jasypt/hibernate4/test/TestHibernateTypes.java` | 112-113, 116-117 | jasypt-hibernate4 | no (module not yet carried over) | hard-coded test password / encrypted value | password jasypt-hibernate3-test, PBEWithMD5AndDES | n/a | n/a | yes | n/a | Integration-module test fixture; documented, not changed. |
 | SE-044 | `jasypt-hibernate5/src/test/java/org/jasypt/hibernate5/test/TestHibernateTypes.java` | 118-119, 122-123, 126-127, 130-131 | jasypt-hibernate5 | no (module not yet carried over) | hard-coded test password / encrypted value | password jasypt-hibernate5-test, PBEWithMD5AndDES | n/a | n/a | yes | n/a | Integration-module test fixture; documented, not changed. |
 | SE-045 | `scripts/smoke-cli.sh` | 78, 85, 93 | jasypt | yes | hard-coded smoke-test password | password secret, PBEWithMD5AndDES (CLI default) | JCA default (highest-priority provider) | engine defaults (1000 iterations, 8-byte random salt) | yes | n/a | Root-level smoke script that round-trips JasyptPBEStringEncryptionCLI / JasyptPBEStringDecryptionCLI from the core jar (attributed to the jasypt module). Throwaway password, documented, not changed. |
+| SE-046 | `jasypt/src/test/java/org/jasypt/golden/GoldenVectorGenerator.java` | 115-116, 118, 150, 152-154, 156, 158, 160 | jasypt | yes | golden-vector generator inputs: hard-coded passwords, fixed salts and fixed IVs | passwords jasypt / g0lden-V3ctor-P@ssw0rd! / unicode; fixed salts and IVs (32-byte string and byte arrays, 8- and 16-byte salts, unicode salt) used through String/ByteArrayFixedSaltGenerator and String/ByteArrayFixedIvGenerator | n/a | 32-byte fixed salt/IV, 8- and 16-byte salts | yes | n/a | Test-scope generator run once (golden-generate profile, output to target/ only) to produce SE-047..SE-053; never re-run against committed vectors. |
+| SE-047 | `jasypt/src/test/resources/golden/pbe-util.properties` | 19, 3357 | jasypt | yes | golden-vector fixture: util-class vectors: Basic/Strong/AES256 text, binary, integer and decimal encryptors (base64 and hex output) | PBEWithHMACSHA512AndAES_256; PBEWithMD5AndDES; PBEWithMD5AndTripleDES (util-class defaults) | JCA default (highest-priority provider) | 270 stored vectors (lines 19-3357); fixed-salt/IV exact vectors plus random-salt decrypt-only vectors | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded password(s) jasypt, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
+| SE-048 | `jasypt/src/test/resources/golden/pbe-engine.properties` | 41, 3758 | jasypt | yes | golden-vector fixture: StandardPBE*Encryptor engine vectors (defaults, iterations, salt/IV generators, output types, unicode passwords) | PBEWithHMACSHA1AndAES_128; PBEWithHMACSHA256AndAES_128; PBEWithHMACSHA384AndAES_256; PBEWithHMACSHA512AndAES_256; PBEWithMD5AndDES; PBEWithMD5AndTripleDES; PBEWithSHA1AndDESede; PBEWithSHA1AndRC2_128; PBEWithSHA1AndRC2_40; PBEWithSHA1AndRC4_128; PBEWithSHA1AndRC4_40 | JCA default (highest-priority provider) | 286 stored vectors (lines 41-3758); fixed-salt/IV exact vectors plus random-salt decrypt-only vectors | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded password(s) jasypt, g0lden-V3ctor-P@ssw0rd! and unicode passwords, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
+| SE-049 | `jasypt/src/test/resources/golden/digest.properties` | 17, 2354 | jasypt | yes | golden-vector fixture: StandardStringDigester / StandardByteDigester and util Digester vectors (defaults, salt sizes, inverted salt position, lenient check, prefix/suffix) | MD2; MD5; SHA; SHA-1; SHA-224; SHA-256; SHA-384; SHA-512 | JCA default (highest-priority provider) | 209 stored vectors (lines 17-2354); fixed-salt exact digests plus random-salt verify-only digests | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded plaintext passwords, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
+| SE-050 | `jasypt/src/test/resources/golden/password.properties` | 16, 669 | jasypt | yes | golden-vector fixture: Basic/Strong/Configurable password encryptor vectors | MD5; SHA-1; SHA-256; SHA-512 (Basic = MD5, Strong = SHA-256 x100000, Configurable = configured) | JCA default (highest-priority provider) | 61 stored vectors (lines 16-669); fixed-salt exact digests plus random-salt verify-only digests | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded plaintext passwords, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
+| SE-051 | `jasypt/src/test/resources/golden/rfc2307.properties` | 15, 1394 | jasypt | yes | golden-vector fixture: RFC2307 MD5/SHA/SMD5/SSHA password encryptor vectors | MD5; SHA-1 ({MD5}, {SHA}, {SMD5}, {SSHA}) | JCA default (highest-priority provider) | 107 stored vectors (lines 15-1394); exact unsalted/fixed-salt digests plus random-salt verify-only digests | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded plaintext passwords, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
+| SE-052 | `jasypt/src/test/resources/golden/properties-enc.properties` | 16, 974 | jasypt | yes | golden-vector fixture: ENC(...) values for EncryptableProperties and PropertyValueEncryptionUtils | PBEWithHMACSHA512AndAES_256; PBEWithMD5AndDES (BasicTextEncryptor / StandardPBEStringEncryptor defaults where unset) | JCA default (highest-priority provider) | 75 stored vectors (lines 16-974); fixed-salt exact vectors plus random-salt decrypt-only vectors | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded password(s) jasypt, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
+| SE-053 | `jasypt/src/test/resources/golden/bouncycastle.properties` | 16, 3804 | jasypt | yes | golden-vector fixture: Bouncy Castle PBE and digest vectors, by provider instance and by provider name "BC" | MD5; PBEWITHMD5AND128BITAES-CBC-OPENSSL; PBEWITHMD5ANDDES; PBEWITHSHA1ANDDES; PBEWITHSHA256AND128BITAES-CBC-BC; PBEWITHSHA256AND192BITAES-CBC-BC; PBEWITHSHA256AND256BITAES-CBC-BC; PBEWITHSHAAND128BITAES-CBC-BC; PBEWITHSHAAND2-KEYTRIPLEDES-CBC; PBEWITHSHAAND3-KEYTRIPLEDES-CBC; PBEWITHSHAAND40BITRC2-CBC; PBEWITHSHAANDTWOFISH-CBC; RIPEMD160; SHA-1; SHA-224; SHA-256; SHA-512; TIGER; WHIRLPOOL | JCA default; Bouncy Castle Provider instance and provider name "BC" | 340 stored vectors (lines 16-3804); fixed-salt exact vectors plus random-salt decrypt/verify-only vectors | yes | n/a | Golden compatibility vectors generated once in Milestone 1 from the unrefactored core and never regenerated; replayed by GoldenVectorTest. Holds hard-coded password(s) jasypt and unicode password, fixed salts/IVs and expected outputs. Algorithm risk is classified via algorithmClassification and the TS-034 companion row; same role as SE-031..SE-035. |
 
 ## Algorithm usage in tests
 
@@ -483,6 +516,7 @@ fixtures are the compatibility proof.
 | TS-031 | `jasypt/src/test/java/org/jasypt/digest/StandardHexadecimalStringDigesterTest.java` | 121, 130, 135, 145-147, 159-160 | jasypt | yes | digest via BC provider object / name | default MD5 and WHIRLPOOL | Bouncy Castle Provider instance, provider name "BC" and "SUN" | engine defaults | no | **BROKEN** | Calls Security.addProvider directly. Flag = worst (MD5 default). |
 | TS-032 | `jasypt/src/test/java/org/jasypt/digest/StandardStringDigesterInvertedSaltTest.java` | 73-75, 84 | jasypt | yes | inverted-salt digest vs RFC2307 SSHA | SHA-1 | JCA default (highest-priority provider) | 1 iteration, 4-byte salt | no | **WEAK** | Checks StandardStringDigester(inverted) == RFC2307SSHAPasswordEncryptor. |
 | TS-033 | `jasypt-hibernate5/src/test/java/org/jasypt/hibernate5/test/TestHibernateTypes.java` | 178-179 | jasypt-hibernate5 | no (module not yet carried over) | non-cryptographic random test data | java.util.Random, Math.random() | n/a | n/a | no | n/a | Only random test values (BigInteger/BigDecimal column data). Contradicts the spec's 'no java.util.Random anywhere'; needs a testCheck exemption when hibernate5 is carried over. |
+| TS-034 | `jasypt/src/test/java/org/jasypt/golden/GoldenVectorGenerator.java` | 163-169, 465-466, 680, 684, 1193-1197, 1222 | jasypt | yes | golden-vector algorithm matrix (PBE and digest algorithms exercised by the generator) | PBE: PBEWithMD5AndDES, PBEWithMD5AndTripleDES, PBEWithSHA1AndDESede, PBEWithSHA1AndRC2_40, PBEWithSHA1AndRC2_128, PBEWithSHA1AndRC4_40, PBEWithSHA1AndRC4_128, PBEWithHMACSHA1AndAES_128, PBEWithHMACSHA256AndAES_128, PBEWithHMACSHA384AndAES_256, PBEWithHMACSHA512AndAES_256 and 11 Bouncy Castle PBE algorithms; digests: MD2, MD5, SHA, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, RIPEMD160, TIGER, WHIRLPOOL | JCA default; Bouncy Castle Provider instance and provider name "BC" | 1, 1000 and 5000 iterations; 100000 for Strong password vectors | no | **BROKEN** | Flag = worst (MD2, MD5, RC4, 40-bit RC2). Algorithms unavailable in the JDK are recorded as 'unavailable' in the family files instead of failing generation. |
 
 ## Schema
 
