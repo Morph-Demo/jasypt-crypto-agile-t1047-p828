@@ -23,7 +23,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
+import java.lang.reflect.InvocationTargetException;
 import java.math.BigInteger;
+import java.security.Provider;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1416,11 +1418,7 @@ public final class GoldenVectorGenerator {
         if (algorithm != null) {
             digester.setAlgorithm(algorithm);
         }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(provider)) {
-            digester.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(provider)) {
-            digester.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
+        applyProvider(digester, provider);
         return digester;
     }
 
@@ -1462,26 +1460,61 @@ public final class GoldenVectorGenerator {
     }
 
 
-    private static StandardPBEStringEncryptor stringEncryptor(final Pbe s) {
-        final StandardPBEStringEncryptor e = new StandardPBEStringEncryptor();
+    /*
+     * The Standard PBE engines (and the digesters) expose the same setters
+     * but share no interface declaring them, so the common configuration
+     * sequence is applied by name. Setter order and the "by instance before
+     * by name" provider precedence are part of the recorded configuration.
+     */
+    private static void applyPbe(final Object engine, final Pbe s) {
         if (s.algorithm != null) {
-            e.setAlgorithm(s.algorithm);
+            invokeSetter(engine, "setAlgorithm", String.class, s.algorithm);
         }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(s.provider)) {
-            e.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(s.provider)) {
-            e.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
-        e.setPassword(s.password);
+        applyProvider(engine, s.provider);
+        invokeSetter(engine, "setPassword", String.class, s.password);
         if (s.salt != null) {
-            e.setSaltGenerator(s.salt.create());
+            invokeSetter(engine, "setSaltGenerator", SaltGenerator.class, s.salt.create());
         }
         if (s.iv != null) {
-            e.setIvGenerator(s.iv.create());
+            invokeSetter(engine, "setIvGenerator", IvGenerator.class, s.iv.create());
         }
         if (s.iterations != null) {
-            e.setKeyObtentionIterations(s.iterations.intValue());
+            invokeSetter(engine, "setKeyObtentionIterations", int.class, s.iterations);
         }
+    }
+
+
+    private static void applyProvider(final Object engine, final String provider) {
+        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(provider)) {
+            invokeSetter(engine, "setProvider", Provider.class, new BouncyCastleProvider());
+        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(provider)) {
+            invokeSetter(engine, "setProviderName", String.class, GoldenVectors.BC_PROVIDER_NAME);
+        }
+    }
+
+
+    private static void invokeSetter(final Object target, final String name,
+            final Class<?> type, final Object value) {
+        try {
+            target.getClass().getMethod(name, new Class[] { type })
+                    .invoke(target, new Object[] { value });
+        } catch (final InvocationTargetException e) {
+            final Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            throw new IllegalStateException("Cannot call " + name + " on "
+                    + target.getClass().getName() + ": " + cause, cause);
+        } catch (final Exception e) {
+            throw new IllegalStateException("Cannot call " + name + " on "
+                    + target.getClass().getName() + ": " + e, e);
+        }
+    }
+
+
+    private static StandardPBEStringEncryptor stringEncryptor(final Pbe s) {
+        final StandardPBEStringEncryptor e = new StandardPBEStringEncryptor();
+        applyPbe(e, s);
         if (s.outputType != null) {
             e.setStringOutputType(s.outputType);
         }
@@ -1491,72 +1524,21 @@ public final class GoldenVectorGenerator {
 
     private static StandardPBEByteEncryptor byteEncryptor(final Pbe s) {
         final StandardPBEByteEncryptor e = new StandardPBEByteEncryptor();
-        if (s.algorithm != null) {
-            e.setAlgorithm(s.algorithm);
-        }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(s.provider)) {
-            e.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(s.provider)) {
-            e.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
-        e.setPassword(s.password);
-        if (s.salt != null) {
-            e.setSaltGenerator(s.salt.create());
-        }
-        if (s.iv != null) {
-            e.setIvGenerator(s.iv.create());
-        }
-        if (s.iterations != null) {
-            e.setKeyObtentionIterations(s.iterations.intValue());
-        }
+        applyPbe(e, s);
         return e;
     }
 
 
     private static StandardPBEBigIntegerEncryptor bigIntegerEncryptor(final Pbe s) {
         final StandardPBEBigIntegerEncryptor e = new StandardPBEBigIntegerEncryptor();
-        if (s.algorithm != null) {
-            e.setAlgorithm(s.algorithm);
-        }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(s.provider)) {
-            e.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(s.provider)) {
-            e.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
-        e.setPassword(s.password);
-        if (s.salt != null) {
-            e.setSaltGenerator(s.salt.create());
-        }
-        if (s.iv != null) {
-            e.setIvGenerator(s.iv.create());
-        }
-        if (s.iterations != null) {
-            e.setKeyObtentionIterations(s.iterations.intValue());
-        }
+        applyPbe(e, s);
         return e;
     }
 
 
     private static StandardPBEBigDecimalEncryptor bigDecimalEncryptor(final Pbe s) {
         final StandardPBEBigDecimalEncryptor e = new StandardPBEBigDecimalEncryptor();
-        if (s.algorithm != null) {
-            e.setAlgorithm(s.algorithm);
-        }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(s.provider)) {
-            e.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(s.provider)) {
-            e.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
-        e.setPassword(s.password);
-        if (s.salt != null) {
-            e.setSaltGenerator(s.salt.create());
-        }
-        if (s.iv != null) {
-            e.setIvGenerator(s.iv.create());
-        }
-        if (s.iterations != null) {
-            e.setKeyObtentionIterations(s.iterations.intValue());
-        }
+        applyPbe(e, s);
         return e;
     }
 
@@ -1566,11 +1548,7 @@ public final class GoldenVectorGenerator {
         if (s.algorithm != null) {
             d.setAlgorithm(s.algorithm);
         }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(s.provider)) {
-            d.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(s.provider)) {
-            d.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
+        applyProvider(d, s.provider);
         if (s.salt != null) {
             d.setSaltGenerator(s.salt.create());
         }
@@ -1613,11 +1591,7 @@ public final class GoldenVectorGenerator {
         if (s.algorithm != null) {
             d.setAlgorithm(s.algorithm);
         }
-        if (GoldenVectors.PROVIDER_BY_PROVIDER.equals(s.provider)) {
-            d.setProvider(new BouncyCastleProvider());
-        } else if (GoldenVectors.PROVIDER_BY_NAME_BC.equals(s.provider)) {
-            d.setProviderName(GoldenVectors.BC_PROVIDER_NAME);
-        }
+        applyProvider(d, s.provider);
         if (s.salt != null) {
             d.setSaltGenerator(s.salt.create());
         }
