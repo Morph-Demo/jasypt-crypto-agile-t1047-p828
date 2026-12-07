@@ -1,0 +1,54 @@
+# =========================================================================
+#
+#   Copyright (c) 2007-2010, The JASYPT team (http://www.jasypt.org)
+#
+#   Licensed under the Apache License, Version 2.0 (the "License");
+#   you may not use this file except in compliance with the License.
+#   You may obtain a copy of the License at
+#
+#       http://www.apache.org/licenses/LICENSE-2.0
+#
+#   Unless required by applicable law or agreed to in writing, software
+#   distributed under the License is distributed on an "AS IS" BASIS,
+#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+#   implied. See the License for the specific language governing
+#   permissions and limitations under the License.
+#
+# =========================================================================
+#
+# forbiddenapis signatures: single entry point for cryptography.
+#
+# Every cipher, secret-key-factory, message-digest and random-number request
+# in jasypt must go through the central org.jasypt.crypto provider. Once
+# Milestone 2 lands, org.jasypt.crypto.jca is the ONLY package allowed to call
+# these JCA factory methods directly.
+#
+# This file is shared by every module of jasypt-crypto-agile. Modules
+# reference it through the property
+#   jasypt.forbiddenapis.signatures =
+#       ${project.basedir}/../build/forbidden-apis/jasypt-crypto.txt
+# See build/forbidden-apis/README.md for the inheritance pattern, the
+# TEMPORARY main-code exclusion list and the test exemptions.
+#
+# Syntax reference: https://github.com/policeman-tools/forbidden-apis/wiki/SignaturesSyntax
+# =========================================================================
+
+@defaultMessage Crypto must go through the central org.jasypt.crypto provider (org.jasypt.crypto.jca is the only package allowed to call JCA directly once Milestone 2 lands)
+
+# --- Cipher / key-derivation factories -----------------------------------
+javax.crypto.Cipher#getInstance(**)
+javax.crypto.SecretKeyFactory#getInstance(**)
+
+# --- Message digests -----------------------------------------------------
+java.security.MessageDigest#getInstance(**)
+
+# --- Secure random number generation -------------------------------------
+java.security.SecureRandom#getInstance(**)
+java.security.SecureRandom#<init>(**)
+
+# --- Algorithm discovery -------------------------------------------------
+java.security.Security#getAlgorithms(**)
+
+# --- Non-cryptographic randomness ----------------------------------------
+# Bans every use of the class (type references, constructors and methods).
+java.util.Random @ java.util.Random is not a cryptographically secure source; obtain randomness from the central org.jasypt.crypto provider
