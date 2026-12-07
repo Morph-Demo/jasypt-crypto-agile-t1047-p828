@@ -1,0 +1,28 @@
+# Maven build output
+target/
+**/target/
+
+# Golden-vector generator output scratch (never committed; curated copies
+# live in jasypt/src/test/resources/golden/)
+golden-generated/
+
+# IDE files
+.classpath
+.project
+.settings/
+bin/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+nbproject/
+.DS_Store
+
+# Python tooling used by functional testing
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
