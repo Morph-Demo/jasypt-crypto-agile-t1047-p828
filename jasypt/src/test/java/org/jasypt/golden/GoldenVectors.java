@@ -378,21 +378,6 @@ public final class GoldenVectors {
 
 
     /**
-     * Loads a family file from the classpath
-     * (<tt>golden/&lt;family&gt;.properties</tt>).
-     */
-    public static Properties loadFromClasspath(final String family) throws IOException {
-        final String resource = RESOURCE_DIR + "/" + fileName(family);
-        final InputStream in =
-            GoldenVectors.class.getClassLoader().getResourceAsStream(resource);
-        if (in == null) {
-            throw new IOException("Golden vector resource not found: " + resource);
-        }
-        return load(in);
-    }
-
-
-    /**
      * Reads all vectors of a loaded family file.
      */
     public static List<GoldenVector> readVectors(final Properties props) {
